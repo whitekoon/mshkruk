@@ -27,7 +27,13 @@
 }
 body { transition: background-color .35s ease, color .35s ease; }
 #foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-#foot .theme { justify-self: end; margin-right: -6px; }
+#foot .fr { justify-self: end; display: grid; align-items: center; justify-items: end; }
+#foot .fr > * { grid-area: 1 / 1; }
+#foot .theme { margin-right: -6px; transition: opacity .25s ease; }
+#foot .count { opacity: 0; pointer-events: none; transition: opacity .25s ease; color: var(--fg); letter-spacing: .04em; }
+#foot.scrolling .count { opacity: 1; }
+#foot.scrolling .theme { opacity: 0; pointer-events: none; }
+#foot.quiet .count { display: none; }
 #foot.quiet #caption { visibility: hidden; }
 .theme { display: flex; gap: 6px; align-items: center; }
 .theme button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 50%; transition: color .2s, opacity .2s; opacity: .7; }
@@ -246,9 +252,12 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
 
   <footer class="bar" id="foot">
     <span id="caption"></span>
+    <div class="fr">
+    <span class="count" id="count" aria-hidden="true"></span>
     <div class="theme" role="group" aria-label="Theme">
       <button type="button" id="th-dark" aria-label="Dark theme" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15.4a.6.6 0 0 0-.7-.8Z"/></svg></button>
       <button type="button" id="th-light" aria-label="Light theme" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.55 1.55M17.15 17.15l1.55 1.55M5.3 18.7l1.55-1.55M17.15 6.85l1.55-1.55"/></svg></button>
+    </div>
     </div>
   </footer>
 </div>
@@ -433,6 +442,7 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
       }
     }
     var c = ((Math.round(pos) % n) + n) % n, p = cur[c];    if (caption.textContent !== p.r) caption.textContent = p.r;
+    var ct = pad2(c + 1) + ' / ' + pad2(n); if (count.textContent !== ct) count.textContent = ct;
   }
   function loop() {
     var diff = target - pos;
@@ -440,6 +450,14 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
     if (Math.abs(diff) < 0.001) pos = target;
     render();
     raf = pos === target ? 0 : requestAnimationFrame(loop);
+    scrolling(Math.abs(target - pos) > 0.02);
+  }
+  function pad2(x) { return x < 10 ? '0' + x : '' + x; }
+  /* work counter swaps in over the theme buttons only while the reel moves */
+  var foot = document.getElementById('foot'), scrT = 0;
+  function scrolling(on) {
+    if (on) { clearTimeout(scrT); scrT = 0; foot.classList.add('scrolling'); }
+    else if (!scrT && foot.classList.contains('scrolling')) scrT = setTimeout(function () { scrT = 0; if (!(down && moved)) foot.classList.remove('scrolling'); }, 900);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(loop); }
   function step(k) { target = Math.round(target) + k; kick(); hideHint(); }
