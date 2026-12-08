@@ -559,12 +559,18 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
     oTx = clamp1(e.gamma / 35);
     oTy = clamp1((e.beta - beta0) / 35);
   });
-  /* iOS asks for motion permission; it can only be requested from a tap */
-  document.getElementById('v-contact').addEventListener('click', function () {
+  /* iOS asks for motion permission and only from a tap: ask on the tap that opens Contact
+     (or any tap on the contact page), so the orb follows the phone straight away */
+  var motionAsked = false;
+  function askMotion() {
     var D = window.DeviceOrientationEvent;
-    if (D && typeof D.requestPermission === 'function' && !gyro) {
-      D.requestPermission().catch(function () {});
-    }
+    if (motionAsked || gyro || !D || typeof D.requestPermission !== 'function') return;
+    motionAsked = true;
+    D.requestPermission().then(function (s) { if (s !== 'granted') motionAsked = true; }).catch(function () { motionAsked = false; });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if ((t.closest && t.closest('#nav-contact')) || orbVisible()) askMotion();
   });
   document.getElementById('v-contact').addEventListener('pointermove', function (e) {
     if (gyro || e.pointerType === 'touch') return;
@@ -588,7 +594,7 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
     var lg = document.getElementById('logo');
     if (v === 'contact') { lg.innerHTML = '<span class="back">←</span>'; lg.setAttribute('aria-label', 'Back to projects'); }
     else { lg.textContent = 'MSH'; lg.removeAttribute('aria-label'); }
-    if (v === 'contact') { tickTime(); orbStart(); }
+    if (v === 'contact') { beta0 = null; tickTime(); orbStart(); }
   }
   window.addEventListener('hashchange', show);
   document.querySelectorAll('.filters button').forEach(function (b) {
