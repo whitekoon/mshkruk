@@ -424,6 +424,13 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
       el.style.visibility = a >= NV + 1 ? 'hidden' : 'visible';
       el.style.opacity = a > NV ? (NV + 1 - a).toFixed(3) : '1'; /* outermost frame fades in/out, never clipped */
       el.tabIndex = a < 0.5 ? 0 : -1;
+      /* video covers (SPD) play only when centred and at rest; any scroll or drag pauses them */
+      var v = el._vid; if (v === undefined) v = el._vid = el.querySelector('video');
+      if (v) {
+        var still = Math.abs(target - pos) < 0.002 && !(down && moved);
+        if (a < 0.5 && still) { if (v.paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } }
+        else if (!v.paused) v.pause();
+      }
     }
     var c = ((Math.round(pos) % n) + n) % n, p = cur[c];    if (caption.textContent !== p.r) caption.textContent = p.r;
   }
